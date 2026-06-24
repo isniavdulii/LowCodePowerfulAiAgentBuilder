@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent Workflow Builder</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+
+#app { display: flex; flex-direction: column; height: 100vh; background: #F5F5F5; }
+
+/* ===== TOP BAR ===== */
+.top-bar { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 14px; background: #fff; border-bottom: 1px solid #E8E8E8; flex-shrink: 0; user-select: none; }
+.top-left { display: flex; align-items: center; gap: 6px; }
+.top-right { display: flex; align-items: center; gap: 6px; }
+
+.window-dots { display: flex; gap: 7px; margin-right: 6px; }
+.window-dots span { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.wd-red { background: #FF5F57; }
+.wd-yellow { background: #FFBD2E; }
+.wd-green { background: #28C840; }
+
+.btn-icon { width: 30px; height: 30px; border-radius: 6px; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #6E6E6E; }
+.btn-icon:hover { background: #F2F2F2; }
+.btn-icon svg { width: 15px; height: 15px; }
+
+.file-tab { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #F8F8F8; border: 1px solid #E8E8E8; border-radius: 7px; font-size: 12.5px; color: #333; cursor: pointer; margin-left: 2px; }
+.file-tab svg { width: 13px; height: 13px; color: #888; }
+
+.tab-x { width: 18px; height: 18px; border-radius: 4px; border: none; background: transparent; cursor: pointer; color: #999; display: flex; align-items: center; justify-content: center; margin-left: 2px; }
+.tab-x:hover { color: #555; }
+.tab-x svg { width: 11px; height: 11px; }
+
+.top-btn { display: flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 8px; border: 1px solid #E8E8E8; background: transparent; cursor: pointer; font-size: 12.5px; font-weight: 500; color: #444; transition: all 0.1s; }
+.top-btn:hover { background: #F8F8F8; }
+.top-btn svg { width: 15px; height: 15px; }
+
+.tab-title { outline: none; border: none; background: transparent; cursor: text; padding: 0 2px; border-radius: 3px; transition: background 0.1s; }
+.tab-title:hover { background: #ECECEC; }
+.tab-title:focus { background: #fff; outline: 1px solid #ccc; }
+.canvas-wrap { flex: 1; position: relative; overflow: hidden; background: #fff; }
+.canvas { position: absolute; inset: 0; transform-origin: 0 0; }
+.canvas.dots { background-image: radial-gradient(circle, #E8E8E8 1px, transparent 1px); background-size: 28px 28px; }
+
+/* ===== ADD ACTION BUTTON ===== */
+.add-btn { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; padding: 8px 18px; background: #F0A0D0; color: #fff; border: none; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 16px rgba(236, 72, 153, 0.2); z-index: 20; transition: background 0.15s, transform 0.15s; }
+.add-btn:hover { background: #E090C0; transform: translate(-50%, -50%) scale(1.04); }
+.add-btn svg { width: 13px; height: 13px; }
+
+/* ===== NODE PICKER ===== */
+.picker { position: absolute; background: #fff; border-radius: 14px; box-shadow: 0 25px 70px rgba(0,0,0,0.12), 0 0 1px rgba(0,0,0,0.06); border: 1px solid #E8E8E8; width: 300px; overflow: hidden; z-index: 100; }
+.picker-search { padding: 12px; border-bottom: 1px solid #F2F2F2; }
+.picker-search-inner { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #F8F8F8; border: 1px solid #E8E8E8; border-radius: 8px; }
+.picker-search-inner svg { width: 15px; height: 15px; color: #999; flex-shrink: 0; }
+.picker-search-inner input { border: none; background: transparent; outline: none; font-size: 13px; color: #333; width: 100%; }
+.picker-search-inner input::placeholder { color: #AAA; }
+
+.picker-tabs { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid #F2F2F2; overflow-x: auto; scrollbar-width: none; }
+.picker-tabs::-webkit-scrollbar { display: none; }
+.picker-tab { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; border: none; background: transparent; cursor: pointer; font-size: 11.5px; font-weight: 500; color: #777; white-space: nowrap; flex-shrink: 0; transition: all 0.1s; }
+.picker-tab:hover { background: #F2F2F2; }
+.picker-tab.active { background: #1A1A1A; color: #fff; }
+.picker-tab svg { width: 13px; height: 13px; }
+
+.picker-body { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+.picker-body::-webkit-scrollbar { width: 4px; }
+.picker-body::-webkit-scrollbar-thumb { background: #DDD; border-radius: 3px; }
+.picker-section-label { padding: 7px 14px; font-size: 11px; font-weight: 600; color: #AAA; text-transform: uppercase; letter-spacing: 0.04em; }
+.picker-item { display: flex; align-items: center; gap: 11px; padding: 9px 14px; width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; transition: background 0.1s; }
+.picker-item:hover { background: #F8F8F8; }
+.picker-item-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.picker-item-info { flex: 1; min-width: 0; }
+.picker-item-title { font-size: 12.5px; font-weight: 600; color: #222; }
+.picker-item-desc { font-size: 11.5px; color: #999; margin-top: 1px; }
+.picker-item-arrow { width: 14px; height: 14px; color: #BBB; flex-shrink: 0; }
+
+/* ===== FLOW NODES ===== */
+.flow-node { position: absolute; width: 260px; background: #fff; border: 1px solid #E8E8E8; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); cursor: grab; z-index: 10; user-select: none; }
+.flow-node:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.flow-node.selected { border-color: #EC4899; box-shadow: 0 0 0 3px rgba(236,72,153,0.08), 0 4px 12px rgba(0,0,0,0.08); }
+.flow-node.dragging { cursor: grabbing; z-index: 100; }
+
+.node-header { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-bottom: 1px solid #F2F2F2; }
+.node-icon { width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.node-title { font-size: 12.5px; font-weight: 600; color: #222; }
+.node-desc { font-size: 11.5px; color: #999; }
+.node-x { width: 22px; height: 22px; border-radius: 4px; border: none; background: transparent; cursor: pointer; color: #BBB; display: flex; align-items: center; justify-content: center; margin-left: auto; opacity: 0; transition: opacity 0.15s; }
+.flow-node:hover .node-x, .flow-node.selected .node-x { opacity: 1; }
+.node-x:hover { color: #EF4444; background: #FFF0F0; }
+.node-x svg { width: 13px; height: 13px; }
+
+.node-body { padding: 11px 14px; }
+.node-label { font-size: 10.5px; color: #888; margin-bottom: 5px; font-weight: 500; }
+.node-row { height: 30px; background: #F8F8F8; border: 1px solid #F2F2F2; border-radius: 7px; display: flex; align-items: center; padding: 0 11px; font-size: 11px; color: #BBB; margin-bottom: 5px; }
+
+.port { position: absolute; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #D0D0D0; cursor: pointer; z-index: 20; }
+.port:hover { border-color: #EC4899; }
+.port.top { top: -7px; }
+.port.bottom { bottom: -7px; }
+
+/* ===== CONNECTIONS ===== */
+#svgLayer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+/* ===== LEFT FLOATING BUTTONS ===== */
+.left-float { position: absolute; left: 14px; bottom: 72px; display: flex; flex-direction: column; gap: 5px; z-index: 50; }
+.left-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #E8E8E8; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.04); display: flex; align-items: center; justify-content: center; cursor: pointer; color: #888; transition: all 0.1s; }
+.left-btn:hover { background: #F8F8F8; color: #555; }
+.left-btn svg { width: 15px; height: 15px; }
+
+/* ===== BOTTOM FLOATING TOOLBAR ===== */
+.bottom-float { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: #fff; border: 1px solid #E8E8E8; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); z-index: 50; user-select: none; }
+
+.bf-btn { width: 30px; height: 30px; border-radius: 7px; border: none; background: transparent; cursor: pointer; color: #888; display: flex; align-items: center; justify-content: center; transition: all 0.1s; }
+.bf-btn:hover { background: #F2F2F2; }
+.bf-btn svg { width: 15px; height: 15px; }
+
+.bf-divider { width: 1px; height: 18px; background: #E8E8E8; margin: 0 3px; }
+
+.bf-exec { display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: #222; color: #fff; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background 0.1s; }
+.bf-exec:hover { background: #444; }
+.bf-exec svg { width: 12px; height: 12px; fill: currentColor; }
+
+.bf-toggle-wrap { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: #F8F8F8; border-radius: 8px; }
+.bf-toggle { position: relative; width: 34px; height: 18px; border-radius: 999px; border: none; cursor: pointer; padding: 0; transition: background 0.2s; }
+.bf-toggle.on { background: #34C759; }
+.bf-toggle.off { background: #D0D0D0; }
+.bf-toggle-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); transition: transform 0.2s; }
+.bf-toggle.on .bf-toggle-knob { transform: translateX(16px); }
+.bf-toggle-label { font-size: 12px; font-weight: 500; color: #555; }
+
+.bf-sparkle { width: 36px; height: 36px; border-radius: 50%; border: none; background: #F0A0D0; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 12px rgba(236, 72, 153, 0.2); transition: all 0.15s; }
+.bf-sparkle:hover { background: #E090C0; transform: scale(1.05); }
+.bf-sparkle svg { width: 16px; height: 16px; fill: currentColor; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: #DDD; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="top-bar">
+    <div class="top-left">
+      <div class="window-dots"><span class="wd-red"></span><span class="wd-yellow"></span><span class="wd-green"></span></div>
+      <button class="btn-icon" id="homeBtn" title="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </button>
+      <div class="file-tab" id="fileTab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span id="tabTitle" class="tab-title" contenteditable="true" spellcheck="false">Untitled Files</span>
+        <button class="tab-x" id="closeTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <button class="btn-icon" id="newTabBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+    <div class="top-right">
+      <button class="top-btn" id="diagramBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Diagram</span></button>
+      <button class="top-btn" id="historyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></button>
+      <button class="top-btn" id="shareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg><span>Share</span></button>
+    </div>
+  </div>
+
+  <div class="canvas-wrap" id="canvasWrap">
+    <div class="canvas dots" id="canvas">
+      <svg id="svgLayer"></svg>
+      <div id="nodesLayer"></div>
+    </div>
+
+    <button class="add-btn" id="addBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Add action</span>
+    </button>
+
+    <div id="picker" style="display:none;"></div>
+
+    <div class="left-float">
+      <button class="left-btn" id="searchBtn" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      <button class="left-btn" id="fitBtn" title="Fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+    </div>
+
+    <div class="bottom-float">
+      <button class="bf-btn" id="zoomOut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+      <button class="bf-btn" id="fitScreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+      <button class="bf-btn" id="zoomIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+      <div class="bf-divider"></div>
+      <button class="bf-exec" id="execBtn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Execute workflow</span></button>
+      <div class="bf-divider"></div>
+      <button class="bf-btn" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <div class="bf-toggle-wrap">
+        <button class="bf-toggle on" id="activeToggle"><div class="bf-toggle-knob"></div></button>
+        <span class="bf-toggle-label">Active</span>
+      </div>
+      <button class="bf-sparkle" id="sparkleBtn"><svg viewBox="0 0 24 24"><path d="M12 2L14.5 9.5H22L16 14L18.5 22L12 17.5L5.5 22L8 14L2 9.5H9.5L12 2Z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<script>
+let nodes = [], connections = [], selectedId = null;
+let zoom = 1, pan = {x:0, y:0}, isPanning = false, panStart = {x:0, y:0};
+let showGrid = true, isActive = true, connectingFrom = null, draggedNode = null, dragOff = {x:0, y:0};
+let nodeCounter = 0, pickerOpen = false, activeCat = 'ai', searchQ = '';
+
+const canvas = document.getElementById('canvas');
+const wrap = document.getElementById('canvasWrap');
+const nodesLayer = document.getElementById('nodesLayer');
+const svgLayer = document.getElementById('svgLayer');
+const picker = document.getElementById('picker');
+const addBtn = document.getElementById('addBtn');
+
+const TRIGGERS = [
+  { id:'manual', title:'Manual', desc:'Run this workflow manually', color:'#E8F5E9', icon:'play' },
+  { id:'webhook', title:'Webhook', desc:'Receive a webhook request', color:'#E3F2FD', icon:'webhook' },
+  { id:'schedule', title:'Schedule', desc:'Run on a schedule', color:'#FFF3E0', icon:'clock' },
+  { id:'email', title:'Email', desc:'Trigger when an email is received', color:'#FCE4EC', icon:'mail' },
+  { id:'form', title:'Form', desc:'Trigger when a form is submitted', color:'#E8EAF6', icon:'form' },
+];
+
+const AI = [
+  { id:'ai-agent', title:'AI Agent', desc:'Executes a plan with external tools.', color:'#FEF3C7', icon:'bot' },
+  { id:'anthropic', title:'Anthropic', desc:'Interact with Anthropic AI models', color:'#F3F4F6', icon:'anthropic' },
+  { id:'gemini', title:'Google Gemini', desc:'Interact with Google Gemini AI models', color:'#EFF6FF', icon:'gemini' },
+  { id:'other-ai', title:'Other AI Nodes', desc:'', color:'transparent', icon:'sparkle', arrow:true },
+];
+
+const APPS = [
+  { id:'airtable', title:'Airtable', color:'transparent', icon:'airtable' },
+  { id:'bubble', title:'Bubble', color:'transparent', icon:'bubble' },
+  { id:'calendly', title:'Calendly', color:'transparent', icon:'calendly' },
+];
+
+const CATS = [
+  { id:'triggers', label:'Triggers' },
+  { id:'all', label:'All' },
+  { id:'ai', label:'AI' },
+  { id:'action', label:'Action in an app' },
+  { id:'data', label:'Data transforms' },
+];
+
+const CATS_NO_TRIGGERS = [
+  { id:'all', label:'All' },
+  { id:'ai', label:'AI' },
+  { id:'action', label:'Action in an app' },
+  { id:'data', label:'Data transforms' },
+];
+
+const SVGS = {
+  bot:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="10" rx="2" fill="#D97706" stroke="#D97706" stroke-width="1.5"/><circle cx="12" cy="5" r="2.5" fill="#D97706"/><line x1="12" y1="7.5" x2="12" y2="11" stroke="#D97706" stroke-width="1.5"/><circle cx="8" cy="16" r="1" fill="white"/><circle cx="16" cy="16" r="1" fill="white"/></svg>`,
+  anthropic:`<svg width="20" height="20" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#1F1F1F"/><text x="12" y="17" font-size="12" fill="white" text-anchor="middle" font-weight="bold">A</text></svg>`,
+  gemini:`<svg width="20" height="20" viewBox="0 0 24 24"><polygon points="12,2 14,9 21,12 14,15 12,22 10,15 3,12 10,9" fill="#4285F4"/></svg>`,
+  sparkle:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 6.34L2.1 2.1m17.9 17.9l-4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.07-4.93l-4.24 4.24M6.34 6.34l-4.24-4.24"/></svg>`,
+  airtable:`<svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2L3 7.5V16.5L12 22L21 16.5V7.5L12 2Z" fill="#18BFFF"/></svg>`,
+  bubble:`<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#0D0D0D"/><text x="12" y="16" font-size="12" fill="white" text-anchor="middle" font-weight="bold">b</text></svg>`,
+  calendly:`<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#006BFF"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`,
+  search:`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  chevron:`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+  play:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#4CAF50"/><polygon points="10,8 16,12 10,16" fill="white"/></svg>`,
+  webhook:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#2196F3"/><path d="M12 8v8M8 12h8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`,
+  clock:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#FF9800"/><circle cx="12" cy="12" r="2" fill="white"/><line x1="12" y1="12" x2="12" y2="7" stroke="white" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="12" x2="16" y2="14" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`,
+  mail:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="14" rx="3" fill="#E91E63"/><polyline points="2,8 12,14 22,8" stroke="white" stroke-width="1.5" fill="none"/></svg>`,
+  form:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#3F51B5"/><line x1="7" y1="9" x2="17" y2="9" stroke="white" stroke-width="2" stroke-linecap="round"/><line x1="7" y1="13" x2="17" y2="13" stroke="white" stroke-width="2" stroke-linecap="round"/><line x1="7" y1="17" x2="13" y2="17" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`,
+};
+
+function getIcon(n) { return SVGS[n] || ''; }
+
+function updateTransform() { canvas.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`; }
+
+function zoomAt(x, y, nz) {
+  pan.x = x - (x - pan.x) * (nz / zoom);
+  pan.y = y - (y - pan.y) * (nz / zoom);
+  zoom = nz;
+  updateTransform();
+}
+
+function render() {
+  svgLayer.innerHTML = '';
+  connections.forEach(c => {
+    const f = nodes.find(n => n.id === c.from), t = nodes.find(n => n.id === c.to);
+    if (!f || !t) return;
+    const x1 = f.x + 130, y1 = f.y + 130, x2 = t.x + 130, y2 = t.y;
+    const dx = Math.abs(x2 - x1) * 0.5;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M${x1} ${y1} C${x1} ${y1+dx}, ${x2} ${y2-dx}, ${x2} ${y2}`);
+    p.setAttribute('stroke', '#B0B0B0'); p.setAttribute('stroke-width', '2'); p.setAttribute('fill', 'none');
+    svgLayer.appendChild(p);
+  });
+
+  nodesLayer.innerHTML = '';
+  nodes.forEach(node => {
+    const el = document.createElement('div');
+    el.className = 'flow-node' + (selectedId === node.id ? ' selected' : '');
+    el.style.left = node.x + 'px'; el.style.top = node.y + 'px';
+    el.innerHTML = `
+      <div class="node-header">
+        <div class="node-icon" style="background:${node.color || '#f3f4f6'}">${getIcon(node.icon)}</div>
+        <div style="flex:1;min-width:0"><div class="node-title">${node.title}</div>${node.desc ? `<div class="node-desc">${node.desc}</div>` : ''}</div>
+        <button class="node-x" data-del="${node.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="width:13px;height:13px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="node-body"><div class="node-label">Configuration</div><div class="node-row">Click to configure...</div><div class="node-row">Input parameters...</div></div>
+      ${node.type !== 'trigger' ? `<div class="port top" data-in="${node.id}"></div>` : ''}
+      <div class="port bottom" data-out="${node.id}"></div>`;
+
+    el.addEventListener('mousedown', e => {
+      if (e.target.closest('.port') || e.target.closest('.node-x')) return;
+      e.stopPropagation(); selectedId = node.id; render();
+      draggedNode = node.id; dragOff = { x: e.clientX - node.x * zoom - pan.x, y: e.clientY - node.y * zoom - pan.y };
+      el.classList.add('dragging');
+    });
+    el.querySelector(`[data-del="${node.id}"]`).addEventListener('click', e => { e.stopPropagation(); nodes = nodes.filter(n => n.id !== node.id); connections = connections.filter(c => c.from !== node.id && c.to !== node.id); selectedId = null; render(); updateAddBtn(); });
+    el.querySelector(`[data-out="${node.id}"]`).addEventListener('mousedown', e => { e.stopPropagation(); connectingFrom = node.id; });
+    const inPort = el.querySelector(`[data-in="${node.id}"]`);
+    if (inPort) inPort.addEventListener('mouseup', e => { e.stopPropagation(); if (connectingFrom && connectingFrom !== node.id) { connections.push({ from: connectingFrom, to: node.id, id: 'c' + Date.now() }); connectingFrom = null; render(); } });
+    nodesLayer.appendChild(el);
+  });
+  updateAddBtn();
+}
+
+function updateAddBtn() {
+  if (nodes.length === 0) {
+    addBtn.querySelector('span').textContent = 'Add trigger';
+    addBtn.style.left = '50%'; addBtn.style.top = '38%';
+    addBtn.style.transform = 'translate(-50%, -50%)';
+  } else {
+    addBtn.querySelector('span').textContent = 'Add action';
+    const last = nodes[nodes.length - 1];
+    addBtn.style.left = (last.x + 130) + 'px';
+    addBtn.style.top = (last.y + 155) + 'px';
+    addBtn.style.transform = 'translate(-50%, 0)';
+  }
+}
+
+function openPicker() {
+  pickerOpen = true; picker.style.display = 'block'; picker.style.position = 'fixed';
+  const btnRect = addBtn.getBoundingClientRect();
+  const w = 300, vw = window.innerWidth;
+  let left = btnRect.left + btnRect.width / 2 - w / 2;
+  left = Math.max(14, Math.min(left, vw - w - 14));
+  picker.style.left = left + 'px';
+  picker.style.top = (btnRect.bottom + 12) + 'px';
+  picker.style.transform = 'none';
+  drawPicker();
+  setTimeout(() => { const i = picker.querySelector('input'); if (i) i.focus(); }, 10);
+}
+
+function closePicker() { pickerOpen = false; picker.style.display = 'none'; searchQ = ''; }
+
+function openPicker() {
+  pickerOpen = true; picker.style.display = 'block'; picker.style.position = 'fixed';
+  const btnRect = addBtn.getBoundingClientRect();
+  const w = 300, vw = window.innerWidth;
+  let left = btnRect.left + btnRect.width / 2 - w / 2;
+  left = Math.max(14, Math.min(left, vw - w - 14));
+  picker.style.left = left + 'px';
+  picker.style.top = (btnRect.bottom + 12) + 'px';
+  picker.style.transform = 'none';
+  
+  // If no nodes yet, default to triggers category
+  if (nodes.length === 0) activeCat = 'triggers';
+  else activeCat = 'all'; // After trigger placed, default to all
+  
+  drawPicker();
+  setTimeout(() => { const i = picker.querySelector('input'); if (i) i.focus(); }, 10);
+}
+
+function closePicker() { pickerOpen = false; picker.style.display = 'none'; searchQ = ''; }
+
+function drawPicker() {
+  const filter = list => searchQ ? list.filter(n => n.title.toLowerCase().includes(searchQ.toLowerCase())) : list;
+  
+  // Use appropriate categories based on whether trigger exists
+  const hasTrigger = nodes.some(n => n.type === 'trigger');
+  const cats = nodes.length === 0 && !hasTrigger ? CATS : CATS_NO_TRIGGERS;
+  
+  let bodyHtml = '';
+  
+  // Only show triggers section when canvas is empty and no trigger placed yet
+  if (nodes.length === 0 && !hasTrigger && (activeCat === 'triggers' || activeCat === 'all')) {
+    bodyHtml += `<div class="picker-section-label">Choose a trigger to start</div>`;
+    bodyHtml += filter(TRIGGERS).map(n => `<button class="picker-item" data-id="${n.id}" data-type="trigger"><div class="picker-item-icon" style="background:${n.color}">${getIcon(n.icon)}</div><div class="picker-item-info"><div class="picker-item-title">${n.title}</div>${n.desc ? `<div class="picker-item-desc">${n.desc}</div>` : ''}</div></button>`).join('');
+  }
+  
+  // Only show AI/APPS if trigger is already placed or we're in non-trigger mode
+  if (hasTrigger || nodes.length > 0) {
+    if (activeCat === 'all' || activeCat === 'ai') {
+      bodyHtml += (bodyHtml ? '<div class="picker-section-label">AI</div>' : '<div class="picker-section-label">AI</div>');
+      bodyHtml += filter(AI).map(n => `<button class="picker-item" data-id="${n.id}"><div class="picker-item-icon" style="background:${n.color}">${getIcon(n.icon)}</div><div class="picker-item-info"><div class="picker-item-title">${n.title}</div>${n.desc ? `<div class="picker-item-desc">${n.desc}</div>` : ''}</div>${n.arrow ? getIcon('chevron') : ''}</button>`).join('');
+    }
+    if (activeCat === 'all' || activeCat === 'action') {
+      bodyHtml += `<div class="picker-section-label">Action in an app</div>`;
+      bodyHtml += filter(APPS).map(n => `<button class="picker-item" data-id="${n.id}"><div class="picker-item-icon" style="background:${n.color}">${getIcon(n.icon)}</div><div class="picker-item-info"><div class="picker-item-title">${n.title}</div></div></button>`).join('');
+    }
+  }
+  
+  picker.innerHTML = `
+    <div class="picker-search"><div class="picker-search-inner">${getIcon('search')}<input type="text" placeholder="Search apps or nodes" id="pSearch" value="${searchQ}"></div></div>
+    <div class="picker-tabs">${cats.map(c => `<button class="picker-tab ${c.id === activeCat ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>`).join('')}</div>
+    <div class="picker-body">${bodyHtml}</div>`;
+
+  const ps = document.getElementById('pSearch');
+  if (ps) ps.addEventListener('input', e => { searchQ = e.target.value; drawPicker(); });
+  picker.querySelectorAll('.picker-tab').forEach(t => t.addEventListener('click', () => { activeCat = t.dataset.cat; drawPicker(); }));
+  picker.querySelectorAll('.picker-item').forEach(it => it.addEventListener('click', () => {
+    const isTrigger = it.dataset.type === 'trigger';
+    const d = isTrigger ? TRIGGERS.find(n => n.id === it.dataset.id) : [...AI, ...APPS].find(n => n.id === it.dataset.id);
+    if (!d) return; addNode(d, isTrigger); closePicker();
+  }));
+}
+
+function addNode(d, isTrigger) {
+  nodeCounter++;
+  let x, y;
+  if (nodes.length > 0) { const last = nodes[nodes.length - 1]; x = last.x; y = last.y + 190; }
+  else { const r = canvas.getBoundingClientRect(); x = r.width / 2 - 130; y = r.height / 2 - 60; }
+  const n = { id: 'n' + nodeCounter, title: d.title, desc: d.desc || '', icon: d.icon, color: d.color, x, y, type: isTrigger ? 'trigger' : 'action' };
+  nodes.push(n);
+  if (nodes.length > 1) { const prev = nodes[nodes.length - 2]; connections.push({ from: prev.id, to: n.id, id: 'c' + Date.now() }); }
+  selectedId = n.id; render();
+}
+
+addBtn.addEventListener('click', e => { e.stopPropagation(); openPicker(); });
+
+canvas.addEventListener('mousedown', e => {
+  if (e.target === canvas || e.target === svgLayer) {
+    selectedId = null; render();
+    if (e.button === 1 || (e.button === 0 && e.altKey)) { isPanning = true; panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y }; canvas.style.cursor = 'grabbing'; }
+  }
+});
+
+document.addEventListener('mousemove', e => {
+  if (isPanning) { pan.x = e.clientX - panStart.x; pan.y = e.clientY - panStart.y; updateTransform(); }
+  if (draggedNode) { const n = nodes.find(nd => nd.id === draggedNode); if (n) { n.x = (e.clientX - dragOff.x - pan.x) / zoom; n.y = (e.clientY - dragOff.y - pan.y) / zoom; render(); } }
+});
+
+document.addEventListener('mouseup', () => { isPanning = false; canvas.style.cursor = 'default'; draggedNode = null; connectingFrom = null; document.querySelectorAll('.flow-node.dragging').forEach(el => el.classList.remove('dragging')); });
+
+wrap.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.max(0.3, Math.min(2, zoom + (e.deltaY > 0 ? -0.05 : 0.05)))); }
+}, { passive: false });
+
+document.addEventListener('mousedown', e => { if (pickerOpen && !picker.contains(e.target) && !e.target.closest('.add-btn')) closePicker(); });
+
+document.getElementById('zoomIn').addEventListener('click', () => { const r = wrap.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, Math.min(2, zoom + 0.1)); });
+document.getElementById('zoomOut').addEventListener('click', () => { const r = wrap.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, Math.max(0.3, zoom - 0.1)); });
+document.getElementById('fitBtn').addEventListener('click', () => { zoom = 1; pan = {x:0, y:0}; updateTransform(); });
+document.getElementById('fitScreen').addEventListener('click', () => { zoom = 1; pan = {x:0, y:0}; updateTransform(); });
+document.getElementById('toggleGrid').addEventListener('click', () => { showGrid = !showGrid; canvas.classList.toggle('dots', showGrid); });
+document.getElementById('activeToggle').addEventListener('click', () => { isActive = !isActive; const t = document.getElementById('activeToggle'); t.className = 'bf-toggle ' + (isActive ? 'on' : 'off'); });
+document.getElementById('execBtn').addEventListener('click', () => { alert('Workflow executed!'); console.log(nodes, connections); });
+document.getElementById('searchBtn').addEventListener('click', () => openPicker());
+document.getElementById('sparkleBtn').addEventListener('click', () => alert('AI Assistant'));
+document.getElementById('diagramBtn').addEventListener('click', () => alert('Diagram view'));
+document.getElementById('historyBtn').addEventListener('click', () => alert('History'));
+document.getElementById('shareBtn').addEventListener('click', () => alert('Share'));
+
+updateTransform(); render();
+</script>
+
+</body>
+</html>
